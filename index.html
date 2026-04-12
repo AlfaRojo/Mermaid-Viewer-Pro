@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mermaid Viewer Pro</title>
+    <meta name="description" content="Open-source Mermaid diagram viewer, live editor, and high-resolution PNG/SVG exporter.">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- ============ TOP BAR ============ -->
+    <div class="top-bar">
+        <div class="top-bar-left">
+            <div class="logo">M</div>
+            <div class="top-bar-title">
+                <h1 id="app-title">Mermaid Viewer Pro</h1>
+                <div class="subtitle" id="app-subtitle">Carga un archivo para comenzar</div>
+            </div>
+        </div>
+        <div class="top-bar-right" id="toolbar" style="display:none;">
+            <button class="btn btn-sm" onclick="openFile()">Abrir archivo</button>
+
+            <!-- Add Diagram Dropdown -->
+            <div class="add-diagram-wrapper">
+                <button class="btn btn-sm" id="btn-add-diagram" onclick="showAddMenu()">
+                    + Agregar diagrama
+                </button>
+                <div class="add-diagram-menu" id="add-diagram-menu">
+                    <button class="add-menu-item" onclick="addFromFile()">
+                        <span class="menu-icon">&#128194;</span> Desde archivo
+                    </button>
+                    <button class="add-menu-item" onclick="addFromUrl()">
+                        <span class="menu-icon">&#128279;</span> Desde URL
+                    </button>
+                </div>
+            </div>
+
+            <div class="separator"></div>
+            <label style="font-size:11px;color:var(--text-secondary);">Escala:</label>
+            <select class="btn btn-sm" id="scale-select">
+                <option value="2">2x — Pantalla</option>
+                <option value="3">3x — Alta</option>
+                <option value="4" selected>4x — Ultra</option>
+                <option value="5">5x — Max</option>
+            </select>
+            <button class="btn btn-accent btn-sm" onclick="handleExportPNG()">PNG</button>
+            <button class="btn btn-purple btn-sm" onclick="handleExportSVG()">SVG</button>
+        </div>
+    </div>
+
+    <!-- ============ TAB BAR (View controls) ============ -->
+    <div class="tab-bar" id="tab-bar" style="display:none;">
+        <div class="view-tab active" data-view="diagram" onclick="setView('diagram')">
+            <span>Diagrama</span>
+        </div>
+        <div class="view-tab" data-view="code" onclick="setView('code')">
+            <span>Codigo</span>
+        </div>
+        <div class="tab-spacer"></div>
+        <div class="view-controls">
+            <button class="view-btn active" data-layout="diagram" data-tooltip="Solo diagrama" onclick="setLayout('diagram')">
+                <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+            </button>
+            <button class="view-btn" data-layout="split-h" data-tooltip="Dividir horizontal" onclick="setLayout('split-h')">
+                <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/><line x1="8" y1="1" x2="8" y2="15" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+            <button class="view-btn" data-layout="split-v" data-tooltip="Dividir vertical" onclick="setLayout('split-v')">
+                <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/><line x1="1" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+            <button class="view-btn" data-layout="code" data-tooltip="Solo codigo" onclick="setLayout('code')">
+                <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M5 5L3 8l2 3M11 5l2 3-2 3" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============ DIAGRAM TABS (multi-document) ============ -->
+    <div class="diagram-tabs-bar" id="diagram-tabs-bar" style="display:none;">
+        <div id="diagram-tabs"></div>
+    </div>
+
+    <!-- ============ MAIN CONTENT ============ -->
+    <div class="main-content">
+        <!-- Upload Screen -->
+        <div class="upload-screen" id="upload-screen">
+            <div class="upload-card">
+                <div class="upload-icon">&#128202;</div>
+                <h2>Mermaid Viewer Pro</h2>
+                <p>Visualiza, edita en tiempo real y exporta diagramas Mermaid a PNG o SVG en alta resolucion.</p>
+
+                <!-- File drop zone -->
+                <div class="upload-drop-zone" id="drop-zone" onclick="openFile()">
+                    <div class="drop-text">
+                        Arrastra tu archivo aqui o <strong>haz clic para seleccionar</strong>
+                    </div>
+                </div>
+                <div class="formats">Formatos: .mermaid, .mmd, .md, .txt</div>
+
+                <!-- Divider -->
+                <div class="upload-divider">o importar desde URL</div>
+
+                <!-- URL input -->
+                <div class="upload-url-row">
+                    <input type="text" class="upload-url-input" id="upload-url-input"
+                        placeholder="https://raw.githubusercontent.com/user/repo/main/diagram.mermaid"
+                    />
+                    <button class="btn btn-accent btn-sm" onclick="importFromUrl()"
+                        style="padding: 10px 16px;">Importar</button>
+                </div>
+                <div class="formats">Soporta URLs directas y links de GitHub (se convierten a raw automaticamente)</div>
+            </div>
+        </div>
+
+        <!-- Workspace -->
+        <div class="workspace layout-diagram hidden" id="workspace">
+            <div class="panel-code">
+                <textarea class="code-editor" id="code-editor" spellcheck="false" placeholder="Escribe tu codigo Mermaid aqui..."></textarea>
+            </div>
+            <div class="panel-diagram">
+                <div class="error-banner" id="error-banner"></div>
+                <div class="render-loading" id="render-loading">
+                    <div class="mini-spinner"></div>
+                    Renderizando...
+                </div>
+                <div class="diagram-viewport" id="diagram-viewport">
+                    <div class="diagram-render" id="diagram-render">
+                        <div class="mermaid" id="mermaid-output"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ STATUS BAR ============ -->
+    <div class="status-bar">
+        <div class="status-left">
+            <span><span class="status-indicator ok" id="status-dot"></span> <span id="status-text">Listo</span></span>
+            <span id="status-file">Sin archivo</span>
+        </div>
+        <div class="status-right">
+            <span id="status-lines">0 lineas</span>
+            <span>Mermaid v11</span>
+        </div>
+    </div>
+
+    <!-- ============ TOAST ============ -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ============ ERROR MODAL ============ -->
+    <div class="modal-overlay" id="error-modal">
+        <div class="modal">
+            <h3><span class="modal-icon-error">&#9888;</span> <span id="modal-error-title">Error</span></h3>
+            <div class="modal-body" id="modal-error-message"></div>
+            <div class="modal-actions">
+                <button class="btn btn-sm" onclick="hideErrorModal()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ URL IMPORT MODAL ============ -->
+    <div class="modal-overlay" id="url-modal">
+        <div class="modal">
+            <h3><span class="modal-icon-url">&#128279;</span> Importar desde URL</h3>
+            <div class="url-input-row">
+                <input type="text" class="url-field" id="url-input"
+                    placeholder="https://raw.githubusercontent.com/..."
+                />
+            </div>
+            <div class="url-hint">Links de GitHub (github.com/.../blob/...) se convierten a raw automaticamente.</div>
+            <div class="modal-actions">
+                <button class="btn btn-sm" onclick="hideUrlModal()">Cancelar</button>
+                <button class="btn btn-accent btn-sm" onclick="submitUrlModal()">Importar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ HIDDEN FILE INPUTS ============ -->
+    <input type="file" id="file-input" accept=".mermaid,.mmd,.md,.txt" />
+    <input type="file" id="add-file-input" accept=".mermaid,.mmd,.md,.txt" />
+
+    <!-- ============ SCRIPTS (loaded in dependency order, no ES modules) ============ -->
+    <script src="js/mermaidLoader.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/exporter.js"></script>
+    <script src="js/fileHandler.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+
+    <!-- Upload URL input Enter key handler -->
+    <script>
+        document.getElementById('upload-url-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (window.importFromUrl) window.importFromUrl();
+            }
+        });
+    </script>
+</body>
+</html>
