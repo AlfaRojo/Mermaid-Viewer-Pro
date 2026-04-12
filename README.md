@@ -2,8 +2,6 @@
 
 Open-source Mermaid diagram viewer, live editor, and high-resolution exporter. Built entirely with vanilla HTML, CSS, and JavaScript — no build tools, no frameworks, no dependencies beyond Mermaid.js loaded from CDN.
 
-![Dark themed Mermaid diagram viewer with code editor and export controls](assets/preview.png)
-
 ---
 
 ## Features
@@ -27,12 +25,6 @@ Open-source Mermaid diagram viewer, live editor, and high-resolution exporter. B
    ```
 
 2. Open `index.html` in your browser. That's it — no installation, no build step.
-
-3. Alternatively, serve it locally to avoid `file://` restrictions:
-   ```bash
-   python3 -m http.server 8080
-   # Open http://localhost:8080
-   ```
 
 ## Usage
 
